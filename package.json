@@ -1,0 +1,13 @@
+{
+  "name": "birdfetch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A flock of animated pixel birds for the macOS desktop",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "start": "npm run build && open dist/BirdFetch.app",
+    "test": "node --test && npm run build && dist/BirdFetch.app/Contents/MacOS/BirdFetch --self-test"
+  },
+  "engines": { "node": ">=20" }
+}
