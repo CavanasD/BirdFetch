@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A flock of animated pixel birds for the macOS desktop",
+  "description": "macOS 像素鸟桌宠，内置 50 种鸟。小鸟会跟随窗口移动、在空闲时飞行，还会摆尾、伸颈和求偶。支持简体中文和英语。",
   "scripts": {
     "build": "bash scripts/build.sh",
     "start": "npm run build && open dist/BirdFetch.app",

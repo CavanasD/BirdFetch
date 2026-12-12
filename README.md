@@ -1,76 +1,76 @@
 # BirdFetch
 
-BirdFetch is a macOS menu bar app with 50 species of animated pixel birds. They perch on window edges, follow windows as they move, and fly between perches when your Mac is idle.
+BirdFetch 是一款 macOS 菜单栏桌宠，内置 50 种像素小鸟。它们会停在窗口上沿，跟着窗口一起移动，也会在电脑空闲时飞到别处。
 
-[Download for Apple silicon](https://github.com/CavanasD/BirdFetch/releases/latest/download/BirdFetch-macOS.zip) · [Illustrated field guide](docs/field-guide.png) · [Build from source](#build-and-test)
+[下载 Apple 芯片版](https://github.com/CavanasD/BirdFetch/releases/latest/download/BirdFetch-macOS.zip) · [查看 50 种鸟的图鉴](docs/field-guide.png) · [从源码构建](#构建与测试)
 
-macOS 13+ · English / 简体中文
+支持 macOS 13 及以上版本，界面可切换简体中文和英语。
 
-![Small, medium and large birds](docs/desktop.gif)
+![小型、中型和大型像素鸟的动作演示](docs/desktop.gif)
 
-## Installation
+## 安装与启动
 
-1. Download **BirdFetch-macOS.zip** from the [latest release](https://github.com/CavanasD/BirdFetch/releases/latest) and unzip it.
-2. Move **BirdFetch.app** to Applications and open it.
-3. Click the wagtail icon in the menu bar to manage your birds. On first launch, a White Wagtail, a Eurasian Woodcock and a Eurasian Eagle-Owl appear.
+1. 从[最新发布页](https://github.com/CavanasD/BirdFetch/releases/latest)下载并解压 **BirdFetch-macOS.zip**。
+2. 将 **BirdFetch.app** 拖入「应用程序」文件夹，双击打开。
+3. 点击菜单栏里的白鹡鸰图标，选择 **Language / 语言 → 简体中文**。
 
-The download is for Apple silicon. The app is ad-hoc signed and has not been notarized by Apple. If macOS blocks it, you can [build it locally](#build-and-test).
+首次启动时，桌面上会出现白鹡鸰、丘鹬和雕鸮。之后每次打开，BirdFetch 都会恢复上次的鸟群、语言、缩放和鼠标穿透设置。
 
-在搭载 Apple 芯片的 Mac 上，下载并解压 **BirdFetch-macOS.zip**，将 **BirdFetch.app** 拖入「应用程序」后打开。点击菜单栏的白鹡鸰图标，选择 **Language / 语言 → 简体中文**。此版本未经 Apple 公证，也可以从源码构建。
+下载包适用于搭载 Apple 芯片的 Mac。应用采用本地临时签名，未经 Apple 公证。如果 macOS 阻止打开，可以[从源码构建](#构建与测试)。
 
-## Controls
+## 基本操作
 
-| Gesture | Action |
+| 操作 | 效果 |
 | --- | --- |
-| Click a bird | Play its signature movement |
-| Double-click | Trigger a dropping. The white mark fades after five seconds. |
-| Drag and release | Move the bird to a nearby perch |
-| Right-click | Choose a movement or perch, change species, or remove the bird |
-| Click the menu bar icon | Add birds, pause activity, adjust settings, or quit |
+| 单击小鸟 | 触发该鸟种的招牌动作 |
+| 双击小鸟 | 立即排便，白色印记会在 5 秒内淡去 |
+| 拖动小鸟后松开 | 让它在附近找个地方落脚 |
+| 右键点击小鸟 | 选择动作或停留位置、更换鸟种、移除这只鸟 |
+| 点击菜单栏的白鹡鸰 | 添加小鸟、暂停活动、调整设置或退出应用 |
 
-**Add bird** groups species by size. **Overall scale** resizes the whole flock. Hover over a species name to see it in the other language.
+在 **添加小鸟** 中，鸟种按小型、中型和大型分组。将鼠标悬停在鸟名上，可以查看对应的英文名。**整体缩放** 会同时调整所有小鸟的大小。
 
-Enable **Click through birds** to interact with windows beneath the birds. You can still control each bird from the menu bar. BirdFetch remembers your birds, language, scale and click-through setting.
+开启 **鼠标穿透** 后，点击小鸟所在的位置就能直接操作下方的窗口。此时仍可从菜单栏选中一只鸟，控制它的动作。
 
-从 **添加小鸟** 按小型、中型、大型选择鸟种。**整体缩放** 会同时调整所有鸟的大小。开启 **鼠标穿透** 后，可通过菜单栏操作每只鸟。
+## 停留与飞行
 
-## Perches and activity
+新添加的小鸟优先停在窗口上沿。没有合适的窗口时，它们会落在屏幕底边。猫头鹰可以倒挂在窗口下沿或菜单栏下方。
 
-Birds prefer visible window ledges. If no ledge is available, they settle at the bottom of the screen. Owls can hang upside down beneath a window or the menu bar.
+右键选择 **停在程序坞上**，小鸟会落在屏幕底部为程序坞预留的区域中央。如果程序坞已隐藏或位于屏幕侧边，菜单会显示 **停在屏幕底部**。
 
-Choose **Land on the Dock** to send a bird to the middle of the space macOS reserves for the Dock. With a hidden or side Dock, use **Land at screen bottom** instead.
+打字、移动鼠标或滚动页面时，以及停止操作后的 20 秒内，小鸟会尽量留在原处。如果停留的窗口消失，或你手动让它起飞，它仍会换个地方。
 
-Birds avoid taking off while you type, move the mouse or scroll, and for 20 seconds afterwards. They can still move if their perch disappears or you send them flying.
+## 特色动作
 
-### Dove courtship
+### 斑鸠求偶
 
-Two nearby Spotted Doves or two Oriental Turtle Doves on the same ledge can face each other and take turns displaying while your Mac is idle. Spotted Doves bow to show their collars. Oriental Turtle Doves hop and puff out their necks.
+从 **添加小鸟 → 中型** 添加两只珠颈斑鸠或两只山斑鸠。电脑空闲时，停在同一条窗沿上的两只同种斑鸠如果离得够近，就有机会面对面轮流求偶。珠颈斑鸠会连续鞠躬，露出颈侧的白斑。山斑鸠会先小跳两下，再鼓起胸颈。
 
-Right-click a perched dove and choose **Courtship display** to start immediately. A single dove can also perform the display.
+右键点击停着的斑鸠，选择 **求偶展示** 即可立即观看。只有一只斑鸠时也能触发。
 
-从 **添加小鸟 → 中型** 添加两只珠颈斑鸠或两只山斑鸠。两只同种斑鸠靠近停在同一条边上时，电脑空闲期间就有机会互相求偶。右键选择 **求偶展示** 可立即触发，单只也能表演。
+![珠颈斑鸠和山斑鸠分别向同伴求偶](docs/courtship.gif)
 
-![Spotted Doves and Oriental Turtle Doves taking turns](docs/courtship.gif)
+### 夜鹭伸颈
 
-### Night Heron
+单击停着的夜鹭，它会伸长脖子，转头张望。上方空间越充足，脖子就能伸得越长。也可以通过右键菜单选择 **伸长脖子** 或 **单脚打盹**。
 
-Click a perched Night Heron to make it stretch its neck and look around. The stretch depends on the space above the bird. Its right-click menu also includes **Stretch neck** and **Tuck a foot and doze**.
+![夜鹭伸长脖子、转头和双击时的动作](docs/heron.gif)
 
-![Night Heron stretching its neck and demonstrating the double-click action](docs/heron.gif)
+### 排便
 
-### Droppings
+双击小鸟，或在右键菜单中选择 **立即拉屎**。电脑空闲时，小鸟也会偶尔自行排便。白色印记不会挡住鼠标点击，暂停活动后也会自行消失。
 
-Double-click a bird or choose **Poop now**. Birds can also leave droppings while your Mac is idle. The marks let clicks pass through and fade even when the flock is paused.
+![三种小鸟的排便动画](docs/droppings.gif)
 
-![Three double-click animations](docs/droppings.gif)
+## 隐私
 
-## Privacy
+BirdFetch 在本机运行。它根据窗口的位置和尺寸寻找落脚点，根据键盘和鼠标的空闲时间安排飞行。应用不会截取屏幕画面或读取输入内容，也不需要「辅助功能」权限。
 
-BirdFetch runs locally. It uses window positions and dimensions to find perches and checks elapsed idle time to schedule flights. It does not capture screen images or read what you type. No Accessibility permission is required.
+<a id="build-and-test"></a>
 
-## Build and test
+## 构建与测试
 
-Requires macOS 13 or newer, the Xcode command line tools and Node.js 20 or newer.
+构建需要 macOS 13 或更高版本、Xcode 命令行工具和 Node.js 20 或更高版本。
 
 ```sh
 git clone https://github.com/CavanasD/BirdFetch.git
@@ -79,6 +79,6 @@ npm run build
 open dist/BirdFetch.app
 ```
 
-The build ad-hoc signs the app for the current Mac. The built app runs without Node.js.
+构建脚本会为当前 Mac 生成应用并进行本地临时签名。构建完成后，运行应用无需安装 Node.js。
 
-Run `npm test` in a logged-in desktop session to check the animations, build the app and test AppKit drawing, menus and perch tracking.
+登录 macOS 桌面后，在项目目录运行 `npm test`，即可检查动画、构建应用，并测试 AppKit 绘制、菜单操作和窗口跟随功能。
