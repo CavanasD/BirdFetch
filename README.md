@@ -1,8 +1,8 @@
 # BirdFetch
 
-BirdFetch 是一款 macOS 菜单栏桌宠，内置 50 种像素小鸟。它们会停在窗口上沿，跟着窗口一起移动，也会在电脑空闲时飞到别处。
+BirdFetch 是一款 macOS（最近学业繁忙、、考完试会开发Windows捏！当然，欢迎pr）桌宠，内置 50 种像素小鸟。它们会停在窗口上沿，跟着窗口一起移动，也会在电脑空闲时飞到别处。
 
-[下载 Apple 芯片版](https://github.com/CavanasD/BirdFetch/releases/latest/download/BirdFetch-macOS.zip) · [查看 50 种鸟的图鉴](docs/field-guide.png) · [从源码构建](#构建与测试)
+[下载 Apple Silicon版本(https://github.com/CavanasD/BirdFetch/releases/latest/download/BirdFetch-macOS.zip) · [查看 50 种鸟的图鉴](docs/field-guide.png) · [从源码构建](#构建与测试)
 
 支持 macOS 13 及以上版本，界面可切换简体中文和英语。
 
@@ -14,9 +14,9 @@ BirdFetch 是一款 macOS 菜单栏桌宠，内置 50 种像素小鸟。它们�
 2. 将 **BirdFetch.app** 拖入「应用程序」文件夹，双击打开。
 3. 点击菜单栏里的白鹡鸰图标，选择 **Language / 语言 → 简体中文**。
 
-首次启动时，桌面上会出现白鹡鸰、丘鹬和雕鸮。之后每次打开，BirdFetch 都会恢复上次的鸟群、语言、缩放和鼠标穿透设置。
+首次启动时，桌面上会出现白鹡鸰、丘鹬和雕鸮（我最喜欢这三种小鸟！:shipit:）。之后每次打开，BirdFetch 都会恢复上次的鸟群、语言、缩放和鼠标穿透设置。
 
-下载包适用于搭载 Apple 芯片的 Mac。应用采用本地临时签名，未经 Apple 公证。如果 macOS 阻止打开，可以[从源码构建](#构建与测试)。
+下载包适用于搭载 Apple 芯片的 Mac。应用采用本地临时签名，如果 macOS 阻止打开，可以[从源码构建](#构建与测试)。
 
 ## 基本操作
 
