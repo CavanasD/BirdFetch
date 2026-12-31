@@ -4,14 +4,21 @@ struct Species: Decodable {
   let id, name, zh, shape, title, titleZh: String
   let duration, rest, flap, speed, stride: Double
   let indices, displayFrames: [Int]
+  let extraTitle, extraZh: String
+  let extraDuration, perchMin, perchMax, arc, ripple: Double
+  let beats, extraFrames: [Int]
+  let track: [Double]
+  let cycles: Int
+  func walkingOffset(_ elapsed: Double) -> Double {
+    let step = max(0, elapsed / stride)
+    let i = Int(step) % 4
+    return floor(step / 4) * track[4] + track[i] + (track[i + 1] - track[i]) * (step - floor(step))
+  }
   var dove: Bool { !displayFrames.isEmpty }
   let size, wingFrames: Int
   var nightHeron: Bool { id == "night-heron" }
   var watchful: Bool { id == "kingfisher" }
-  var perchTime: ClosedRange<Double> {
-    if watchful || shape == "heron" { return 100...180 }
-    return shape == "fork" ? 35...65 : 60...120
-  }
+  var perchTime: ClosedRange<Double> { perchMin...perchMax }
   var owl: Bool { shape == "owl" }
 }
 
@@ -140,6 +147,8 @@ final class Pet {
   var courting: Bool { courtStart != nil }
   var canCourt: Bool { species.dove && !dragging && !flying && release?.pose == nil }
   private var stretching = false
+  private var extra = false
+  private var actionDuration: Double { extra ? species.extraDuration : species.duration }
   var time: Double { flock.time }
   init(_ bird: Species, _ owner: Flock) {
     species = bird
@@ -237,12 +246,13 @@ final class Pet {
     }
     startDisplay(at: time)
   }
-  func perform(stretch: Bool = false) {
+  func perform(stretch: Bool = false, secondary: Bool = false) {
     courtStart = nil
+    extra = secondary
     stretching = stretch && species.nightHeron
     walkEnd = 0
     actStart = time
-    nextAct = time + species.duration + species.rest * Double.random(in: 0.65...1.3)
+    nextAct = time + actionDuration + species.rest * Double.random(in: 0.65...1.3)
   }
   func settle() {
     flightDuration = 0
@@ -369,7 +379,9 @@ final class Pet {
         let ease = t * t * (3 - 2 * t)
         let arc = sin(.pi * t)
         let endY = shelf.y - (shelf.inverted ? 30 * scale : 0)
-        let lift = species.watchful ? 24 : min(145, max(50, abs(x - departure.x) * 0.23))
+        let cycle = elapsed / species.flap / Double(species.beats.count)
+        let lift = min(species.arc, max(50, abs(x - departure.x) * 0.23))
+          + species.ripple * sin(2 * .pi * cycle)
         // For near-vertical trips, circle out and back rather than moving like an elevator.
         let bend = max(0, 105 - abs(x - departure.x)) * (departure.x > shelf.screen.midX ? -1 : 1)
         let flightX = departure.x + (x - departure.x) * ease + bend * arc
@@ -377,7 +389,7 @@ final class Pet {
         let y = departure.y + (endY - departure.y) * ease + lift * arc
         let pos = CGPoint(
           x: flightX, y: min(max(departure.y, shelf.screen.maxY - 31 * scale), y))
-        let wing = Int(elapsed / species.flap) % species.wingFrames
+        let wing = species.beats[Int(elapsed / species.flap) % species.beats.count]
         move(pos, frame: 6 + wing, hang: false)
         return
       }
@@ -420,9 +432,18 @@ final class Pet {
       move(CGPoint(x: x, y: shelf.y), frame: species.indices.count - 4 + pose, hang: shelf.inverted)
       return
     }
-    if time >= nextAct && time >= walkEnd { perform(stretch: species.nightHeron && !stretching) }
+    if time >= nextAct && time >= walkEnd {
+      let stretch = species.nightHeron && !stretching
+      perform(stretch: stretch, secondary: !stretch && !extra && Int.random(in: 0..<3) == 0)
+    }
     var frame = 0
-    if time - actStart < species.duration {
+    if time - actStart < actionDuration {
+      if extra {
+        let frames = species.extraFrames
+        let i = min(frames.count - 1, Int((time - actStart) / actionDuration * Double(frames.count)))
+        move(CGPoint(x: x, y: shelf.y), frame: 0, hang: shelf.inverted, displayIndex: frames[i])
+        return
+      }
       if stretching && species.nightHeron {
         move(
           CGPoint(x: x, y: shelf.y), frame: 0, hang: false,
@@ -431,14 +452,16 @@ final class Pet {
         return
       }
       frame = 6 + species.wingFrames + min(35, Int((time - actStart) / species.duration * 36))
-    } else if time >= nextWalk && !shelf.inverted && !species.watchful {
+    } else if time >= nextWalk && !shelf.inverted && species.cycles > 0 {
       walkStart = time
-      walkEnd = time + Double.random(in: 0.7...1.8)
+      walkEnd = time + species.stride * 4 * Double(Int.random(in: species.cycles...species.cycles + 1))
       nextWalk = walkEnd + Double.random(in: flock.quiet ? 12...24 : 5...10)
       facingLeft = Bool.random()
     }
     if time < walkEnd {
-      let proposed = x + (facingLeft ? -1 : 1) * dt * scale * 3 / species.stride
+      let elapsed = time - walkStart
+      let distance = species.walkingOffset(elapsed) - species.walkingOffset(elapsed - dt)
+      let proposed = x + (facingLeft ? -1 : 1) * distance * scale
       let free = flock.pets.allSatisfy {
         $0 === self
           || $0.point.distance(to: CGPoint(x: proposed, y: shelf.y)) > 22 * (scale + $0.scale)

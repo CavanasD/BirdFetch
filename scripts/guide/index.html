@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BirdFetch · 鸟类图鉴</title>
+<style>/* style */</style>
+<body>
+<header>
+  <div class="brand"><canvas id="mark" width="48" height="32"></canvas>BirdFetch</div>
+  <h1 data-i="guide"></h1>
+  <button id="language" type="button">English</button>
+</header>
+<main>
+  <article>
+    <div id="vista">
+      <canvas id="scene" width="144" height="90"></canvas>
+      <canvas id="bird" width="144" height="90"></canvas>
+      <span class="number" id="number"></span>
+    </div>
+    <div class="identity">
+      <div><h2 id="primary"></h2><div id="secondary"></div></div>
+      <div class="nav">
+        <button id="prev" type="button"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+        <button id="next" type="button"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <div id="modes"></div>
+    <div class="caption"><strong id="action"></strong><span id="translation"></span></div>
+    <div class="transport">
+      <button id="play" type="button"><svg viewBox="0 0 24 24"><path id="symbol"/></svg></button>
+      <input id="time" type="range" min="0" max="1000" step="1" value="0">
+      <button id="speed" type="button">1×</button>
+    </div>
+    <aside><p id="note"></p><div id="refs"></div></aside>
+  </article>
+  <section>
+    <div class="toolbar">
+      <div class="tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input id="query" type="search" autocomplete="off">
+        </label>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <div id="sizes"></div>
+    </div>
+    <div id="index"></div>
+    <div id="empty" hidden><p data-i="empty"></p><button id="reset" data-i="reset"></button></div>
+  </section>
+</main>
+<noscript>请在浏览器中启用 JavaScript。 Enable JavaScript to open this guide.</noscript>
+<script type="application/json" id="data">/* data */</script>
+<script>/* player */</script>
+</body>
+</html>

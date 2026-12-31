@@ -179,6 +179,18 @@ final class Flock: NSObject, NSApplicationDelegate, NSMenuDelegate {
       self.paused = false
       pet.perform()
     }
+    menu.entry(tr(pet.species.extraTitle, pet.species.extraZh)) {
+      self.paused = false
+      pet.perform(secondary: true)
+    }
+    if let guide = Bundle.main.url(forResource: "field-guide", withExtension: "html"),
+      var parts = URLComponents(url: guide, resolvingAgainstBaseURL: false)
+    {
+      parts.fragment = pet.species.id
+      if let url = parts.url {
+        menu.entry(tr("Show in field guide", "在图鉴中查看")) { NSWorkspace.shared.open(url) }
+      }
+    }
     menu.addItem(.separator())
     menu.entry(tr("Poop now", "立即拉屎")) { pet.poop() }
     menu.entry(tr("Fly somewhere", "换个地方")) {
@@ -217,6 +229,9 @@ final class Flock: NSObject, NSApplicationDelegate, NSMenuDelegate {
       tr("BirdFetch  ·  \(pets.count) in your flock", "BirdFetch  ·  共 \(pets.count) 只鸟"))
     for pet in pets { menu.group(name(pet.species), actions(pet), icon: atlas.icon(pet.species)) }
     menu.group(tr("Add bird", "添加小鸟"), chooser(nil))
+    if let url = Bundle.main.url(forResource: "field-guide", withExtension: "html") {
+      menu.entry(tr("Field guide", "鸟类图鉴")) { NSWorkspace.shared.open(url) }
+    }
     menu.addItem(.separator())
     menu.entry(tr("Fly together", "一起飞")) {
       self.paused = false

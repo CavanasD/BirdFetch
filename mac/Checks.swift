@@ -12,11 +12,14 @@ func runChecks(_ flock: Flock) {
       ])
   }
   print("Live ledges", flock.world.ledges(2).map { $0.kind })
-  precondition(flock.atlas.birds.count == 50 && flock.pets.count == 3)
+  precondition(flock.atlas.birds.count == 65 && flock.pets.count == 3)
   for bird in flock.atlas.birds {
     precondition(
       bird.indices.count == 46 + bird.wingFrames
-        && (bird.indices + bird.displayFrames).allSatisfy {
+        && bird.extraFrames.count == 24 && Set(bird.extraFrames).count >= 3
+        && bird.track.count == 5 && bird.track.first == 0
+        && !bird.beats.isEmpty && bird.beats.allSatisfy { (0..<bird.wingFrames).contains($0) }
+        && (bird.indices + bird.displayFrames + bird.extraFrames).allSatisfy {
           flock.atlas.images.indices.contains($0)
         })
   }
@@ -205,7 +208,14 @@ func runChecks(_ flock: Flock) {
   let groups = menu.item(withTitle: "添加小鸟")!.submenu!.items
   precondition(groups.count == 3 && groups[1].title.hasPrefix("中型"))
   let names = Set(groups.flatMap { $0.submenu!.items.map { $0.title } })
-  precondition(names.count == 50 && names.contains("丘鹬"))
+  precondition(names.count == flock.atlas.birds.count && names.contains("丘鹬"))
+  precondition(menu.item(withTitle: "鸟类图鉴") != nil)
+  let extraMenu = flock.actions(wagtail)
+  extraMenu.update()
+  extraMenu.performActionForItem(at: extraMenu.indexOfItem(withTitle: wagtail.species.extraZh))
+  flock.time += wagtail.species.extraDuration * 0.5
+  wagtail.tick(0)
+  precondition(wagtail.species.extraFrames.contains(wagtail.shown))
   let heronMenu = flock.actions(heron)
   precondition(
     ["伸长脖子", "单脚打盹", "立即拉屎", "换一只鸟"].allSatisfy { heronMenu.item(withTitle: $0) != nil })
@@ -236,7 +246,7 @@ func runChecks(_ flock: Flock) {
     precondition(pet.species.owl ? top == sy : bottom == rep.pixelsHigh - sy - 1, "Foot anchor")
   }
   print(
-    "Passed · arrivals · paired and solo courtship · 50 species · occlusion · moving window · lost perch · landing · inversion · menus · input idle · sizes · turning neck · bilingual menus · vertical stream · cleanup"
+    "Passed · arrivals · paired and solo courtship · \(names.count) species · occlusion · moving window · lost perch · landing · inversion · menus · input idle · sizes · turning neck · bilingual menus · vertical stream · cleanup"
   )
   exit(0)
 }

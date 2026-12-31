@@ -21,7 +21,9 @@ export const wingFrames = beats.length
 
 export function wings(bird, pen, y, pose, raise) {
   const { poly, stroke, dot } = pen
-  const { id, shape, light, back, dark } = bird
+  const { id, shape, light, dark } = bird
+  // Pond herons conceal almost all of the white wing beneath a dark mantle.
+  const back = id === 'pond-heron' ? 'f9faf4' : bird.back
   const pointed = shape === 'fork' || shape === 'gull' || id === 'kite'
   const broad = ['owl', 'heron', 'raptor'].includes(shape)
   const compact = id === 'kingfisher' || shape === 'finch'
@@ -30,7 +32,7 @@ export function wings(bird, pen, y, pose, raise) {
   const factor = spread * (compact ? 0.82 : 1)
   const point = (x, v) => [Math.round(x), y + Math.round(v * factor)]
   const W = point(wx, wy),
-    T = point(tx - (pointed ? 3 : 0), ty),
+    T = point(Math.max(2, tx - (pointed ? 3 : 0)), ty),
     E = point(ex, ey),
     H = point(hx, hy)
   const P = [26, y - 2],
@@ -39,10 +41,10 @@ export function wings(bird, pen, y, pose, raise) {
   const line = (a, b, c) => stroke(...a, ...b, c)
   const arc = ty < 0 ? -1 : 1
   function far() {
-    if (raise) return
+    if (raise && id !== 'cormorant' && id !== 'kite') return
     const base = [26, y - 1]
     const wrist = point(29, wy * 0.91)
-    const tip = point(26 + (tx - 12) * 0.42, ty * 0.96)
+    const tip = point(26 + (tx - 12) * 0.42 + (raise ? 8 * spread : 0), ty * 0.96)
     const outer = point(17, ey * 0.94)
     const shade = dark
       .match(/../g)
@@ -54,7 +56,7 @@ export function wings(bird, pen, y, pose, raise) {
       .join('')
     poly(shade, base, wrist, tip, outer, [17, y])
     line(wrist, tip, back)
-    if (Math.abs(ty) > 8) {
+    if (Math.abs(ty * factor) > 8) {
       line(mix(tip, outer, 0.38), [26, y], dark)
       line(mix(tip, outer, 0.7), [23, y], dark)
     }
@@ -76,12 +78,22 @@ export function wings(bird, pen, y, pose, raise) {
       const outer = mix(T, fanEnd, a)
       const root = mix(W, H, a * 0.8)
       const end = mix(root, outer, 1.12)
+      // Primaries extend past the wing edge, including during a level glide.
+      end[0] = Math.max(0, end[0])
       end[1] = Math.min(31, Math.max(0, end[1]))
       const next = mix(T, fanEnd, (i + 1) / feathers)
       poly(back, root, end, next, mix(W, H, (i + 1) / feathers))
       line(end, root, back)
       line(next, mix(next, root, 0.55), dark)
       if (broad || id === 'kingfisher') line(end, mix(end, root, 0.29), light)
+      if (id === 'gull' || id === 'tern') {
+        line(end, mix(end, root, 0.34), '273041')
+        if (id === 'gull' && i < 2) dot(...end, 'ffffff')
+      }
+      if (id === 'blue-magpie' || id === 'myna' || id === 'woodpecker') {
+        const mark = id === 'myna' ? 0.55 : 0
+        line(mix(end, root, mark), mix(end, root, mark + 0.25), 'f5f6ef')
+      }
     }
     const cap = mix(W, T, 0.38),
       mid = mix(H, W, 0.38)
@@ -90,7 +102,29 @@ export function wings(bird, pen, y, pose, raise) {
     line(shoulder, W, light)
     line(W, bend, light)
     line(bend, T, light)
-    line(mix(H, B, 0.25), mix(mid, W, 0.22), id === 'magpie' || id === 'tit' ? 'f4f3ee' : dark)
+    const bar = ['magpie', 'tit', 'magpie-robin', 'wagtail', 'myna', 'sandpiper', 'redstart'].includes(id)
+    line(mix(H, B, 0.25), mix(mid, W, 0.22), bar ? 'f4f3ee' : dark)
+    if (id === 'capped-kingfisher') {
+      line(H, mid, 'ffffff')
+      line(mix(H, B, 0.12), mix(mid, shoulder, 0.16), 'ffffff')
+    }
+    if (id === 'jay') {
+      line(H, mid, '5bb5f1')
+      line(mix(H, B, 0.12), mix(mid, shoulder, 0.16), '89ceff')
+      for (const f of [0.25, 0.5, 0.75]) dot(...mix(H, mid, f), dark)
+    }
+    if (id === 'mallard' || id === 'spotbill') {
+      line(H, mid, 'f4f3ee')
+      line(mix(H, B, 0.1), mix(mid, shoulder, 0.15), '495abf')
+      line(mix(H, B, 0.25), mix(mid, shoulder, 0.3), 'f4f3ee')
+    }
+    if (id === 'hoopoe' || id === 'pigeon' || id === 'woodpecker') {
+      for (const u of [0.22, 0.6]) {
+        const base = mix(H, B, u)
+        const upper = mix(W, shoulder, u)
+        line(base, upper, id === 'pigeon' ? dark : 'f4f3ee')
+      }
+    }
     if (id === 'kingfisher' || id === 'woodcock' || broad) {
       for (let j = 0; j < 3; j++) {
         const q = mix(mid, shoulder, 0.15 + j * 0.28)

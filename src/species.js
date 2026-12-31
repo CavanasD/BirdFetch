@@ -1,3 +1,5 @@
+import { additions } from './additions.js'
+
 // ID, display name, Chinese alias, silhouette, wing, highlight, breast, cap,
 // bill, legs, eye ring.
 const catalog = [
@@ -197,7 +199,7 @@ const catalog = [
   ],
 ]
 
-export const birds = catalog.map(([id, name, zh, shape, palette]) => {
+export const birds = [...catalog, ...additions].map(([id, name, zh, shape, palette]) => {
   const [back, light, belly, dark, bill, leg, eye] = palette.split(' ')
   return {
     id,
