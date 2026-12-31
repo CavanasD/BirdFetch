@@ -91,9 +91,7 @@ final class World {
       ) {
         let inverted = kind == .underside || kind == .ceiling
         let base = inverted ? y - height : y
-        guard base >= (kind == .desktop ? display.frame.minY : safe.minY),
-          base + height <= safe.maxY
-        else { return }
+        guard base >= safe.minY, base + height <= safe.maxY else { return }
         let minX = max(safe.minX, rect.minX)
         let maxX = min(safe.maxX, rect.maxX)
         guard maxX - minX >= 2 * pad else { return }
@@ -114,18 +112,11 @@ final class World {
               y: y, parent: rect, screen: safe))
         }
       }
-      // macOS exposes the reserved strip, but not individual Dock tile bounds.
+      // The Dock can extend into either corner. Keep the entire reserved strip clear.
       let dock = safe.minY - display.frame.minY > 5
-      let floor = dock ? safe.insetBy(dx: safe.width * 0.28, dy: 0) : safe
+      let inset = dock ? min(safe.width * 0.28, safe.width / 2 - pad) : 0
+      let floor = safe.insetBy(dx: inset, dy: 0)
       add(dock ? .dock : .desktop, 0, floor, safe.minY)
-      if dock {
-        // Keep new arrivals at the physical screen edge, clear of the central Dock.
-        let width = min(safe.width / 2, max(safe.width * 0.18, 2 * pad))
-        for (i, x) in [safe.minX, safe.maxX - width].enumerated() {
-          let side = CGRect(x: x, y: display.frame.minY, width: width, height: display.frame.height)
-          add(.desktop, i + 1, side, side.minY)
-        }
-      }
       add(.ceiling, 0, safe, safe.maxY)
       for (i, window) in windows.enumerated() {
         let r = window.bounds

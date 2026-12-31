@@ -52,7 +52,7 @@ func runChecks(_ flock: Flock) {
     flock.time += 1 / 30
     for pet in flock.pets { pet.tick(1 / 30) }
   }
-  precondition(!wagtail.flying && [0, 55].contains(wagtail.point.y) && owl.canvas.upsideDown)
+  precondition(!wagtail.flying && wagtail.point.y == display.safe.minY && owl.canvas.upsideDown)
   let king = flock.atlas.birds.first { $0.watchful }!
   let arrivals = Flock(flock.atlas)
   arrivals.world = world(100)
@@ -64,11 +64,36 @@ func runChecks(_ flock: Flock) {
   }
   arrivals.world = World([display], [])
   arrivals.add(king)
-  let corner = arrivals.pets.last!
+  let landed = arrivals.pets.last!
   precondition(
-    corner.point.y == frame.minY && corner.target?.resolve(in: corner.ledges)?.kind == .desktop)
-  corner.travel(.floor, immediately: true)
-  precondition(corner.point.y == display.safe.minY)
+    landed.point.y == display.safe.minY && landed.target?.resolve(in: landed.ledges)?.kind == .dock)
+  for scale: CGFloat in [0.75, 2, 5] {
+    let ledges = arrivals.world.ledges(scale)
+    precondition(ledges.allSatisfy { $0.y - ($0.inverted ? 31 * scale : 0) >= display.safe.minY })
+  }
+  let sideDock = Display(id: 2, frame: frame, safe: CGRect(x: 60, y: 0, width: 1340, height: 870))
+  arrivals.world = World([sideDock], [])
+  landed.travel(.floor, immediately: true)
+  precondition(landed.point.y == frame.minY && landed.panel.frame.minX >= sideDock.safe.minX)
+  precondition(landed.target?.resolve(in: landed.ledges)?.kind == .desktop)
+  arrivals.world = World([display], [])
+  landed.tick(0)
+  precondition(landed.point.y == display.safe.minY)
+  landed.canvas.grabOffset = CGPoint(x: 0, y: -20)
+  landed.canvas.drag(to: CGPoint(x: 10, y: 1))
+  precondition(landed.point.y == display.safe.minY)
+  let mouseUp = NSEvent.mouseEvent(
+    with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
+    windowNumber: landed.panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1
+  )!
+  landed.canvas.mouseUp(with: mouseUp)
+  precondition(landed.flying)
+  for _ in 0..<150 {
+    arrivals.time += 1 / 30
+    landed.tick(1 / 30)
+    precondition(landed.point.y >= display.safe.minY)
+  }
+  precondition(!landed.flying && landed.point.y == display.safe.minY)
   for dove in flock.atlas.birds where dove.dove {
     let pair = Flock(flock.atlas)
     pair.world = World(
@@ -192,7 +217,7 @@ func runChecks(_ flock: Flock) {
     with: .leftMouseUp, location: .zero, modifierFlags: [], timestamp: 0,
     windowNumber: heron.panel.windowNumber, context: nil, eventNumber: 2, clickCount: 2, pressure: 1
   )!
-  heron.canvas.last = .zero
+  heron.canvas.grabOffset = .zero
   heron.canvas.mouseUp(with: click)
   precondition(flock.drops.count == 2 && !heron.flying)
   let menu = NSMenu()
@@ -246,7 +271,7 @@ func runChecks(_ flock: Flock) {
     precondition(pet.species.owl ? top == sy : bottom == rep.pixelsHigh - sy - 1, "Foot anchor")
   }
   print(
-    "Passed · arrivals · paired and solo courtship · \(names.count) species · occlusion · moving window · lost perch · landing · inversion · menus · input idle · sizes · turning neck · bilingual menus · vertical stream · cleanup"
+    "Passed · arrivals · Dock clearance · drag and release · paired and solo courtship · \(names.count) species · occlusion · moving window · lost perch · landing · inversion · menus · input idle · sizes · turning neck · bilingual menus · vertical stream · cleanup"
   )
   exit(0)
 }
