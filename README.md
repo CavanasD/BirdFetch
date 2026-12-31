@@ -2,7 +2,7 @@
 
 BirdFetch 是一群住在窗沿上的像素鸟。现在有 **65 种**，包括 22 种小型鸟、28 种中型鸟和 15 种大型鸟。移动窗口时，小鸟会跟着走。电脑空闲时，它们会换个地方，有时还能看到两只斑鸠面对面求偶。
 
-[查看 65 种鸟的图鉴](docs/field-guide.png) · [新来的 15 种鸟](docs/new-birds.md) · [原有 50 种鸟的细节](docs/originals.md) · [从源码运行](#build-and-test) · [已发布的版本](https://github.com/CavanasD/BirdFetch/releases)
+[查看 65 种鸟的图鉴](docs/field-guide.png) · [新来的 15 种鸟](docs/new-birds.md) · [原有 50 种鸟的细节](docs/originals.md) · [从源码运行](#build-and-test) · [更新日志](CHANGELOG.md) · [下载最新版](https://github.com/CavanasD/BirdFetch/releases/latest)
 
 ![小型、中型和大型像素鸟的动作演示](docs/desktop.gif)
 
@@ -118,3 +118,18 @@ Windows 和 Linux 的 `npm run build` 会在当前平台生成整个 `dist/BirdF
 - `npm test` 先运行上述测试，再执行当前平台的自测。macOS 需要已登录的图形桌面。
 - `npm run test:qt` 使用真实素材进行离屏绘制、菜单、窗口跟随、空闲、拖拽和存储测试。在 Mac 上另装 requirements.txt 后也能运行。
 - [桌面构建工作流](.github/workflows/desktop.yml) 分别在 Windows、Linux 和 macOS 构建。在 Windows 和 Linux 上还会创建另一个进程的窗口，检查移动跟随和自身窗口过滤，并运行打包后的自测。
+
+### 发布新版本
+
+1. 更新 `package.json` 的 `version` 和 `mac/Info.plist` 的 `CFBundleShortVersionString`，递增 `CFBundleVersion`。
+2. 在 [CHANGELOG.md](CHANGELOG.md) 顶部添加 `## [版本号] - YYYY-MM-DD`，写好本次发布说明。通过 PR 合并到 `main`。
+3. 在要发布的提交上推送与版本号一致的标签。以下命令从最新的远端 `main` 读取版本号并打标签。
+
+```sh
+git fetch origin main
+version=$(git show origin/main:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+git tag -a "v$version" origin/main -m "BirdFetch v$version"
+git push origin "refs/tags/v$version"
+```
+
+只有推送 `v*` 标签才会触发发布。三平台测试和打包全部通过后，GitHub Actions 会提取对应版本的更新日志，创建 GitHub Release，并附上三个平台的应用包、Qt 源码运行包、离线图鉴和 `SHA256SUMS.txt`。普通分支推送、PR 和手动运行工作流只做构建与检查。
