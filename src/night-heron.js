@@ -75,12 +75,17 @@ export function nightHeron(
   }
   const p = (a, v) => [x + flip * a, h + v]
   const length = side === 2 ? Math.min(17, flip > 0 ? 47 - x : x) : 12
-  stroke(...p(-6, -2), ...p(-17, -5), belly)
-  stroke(...p(-6, -3), ...p(-15, -7), belly)
+  // The long white nape feathers settle as the head tucks in to roost.
+  const fall = flight ? 4 : Math.min(4, Math.max(0, 2 * nod))
+  stroke(...p(-6, -2), ...p(-12, -5 + fall), belly)
+  stroke(...p(-12, -5 + fall), ...p(-17, -4 + fall), belly)
+  stroke(...p(-6, -3), ...p(-15, -7 + fall), belly)
   poly(light, p(-8, 1), p(-6, -3), p(5, -3), p(7, 2), p(4, 5), p(-4, 6))
   poly(belly, p(-6, 0), p(5, -2), p(7, 2), p(3, 6), p(-4, 6))
   poly(dark, p(-9, 1), p(-7, -3), p(-3, -5), p(4, -5), p(7, -2), p(6, -1), p(-3, 0))
   stroke(...p(-4, -5), ...p(3, -5), '435978')
+  stroke(...p(3, 0), ...p(6, 0), 'eab85c')
+  stroke(...p(-4, 2), ...p(-2, 3), light)
   const dy = side === 2 ? 2 : 4
   poly(bill, p(4, -1), p(length, dy), p(6, 3), p(4, 2))
   stroke(...p(6, 0), ...p(length, dy), black)

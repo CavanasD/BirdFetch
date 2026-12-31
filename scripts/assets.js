@@ -1,11 +1,13 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { directions, neckLevels } from '../src/night-heron.js'
 import { courtship } from '../src/courtship.js'
 import { sprite } from '../src/sprites.js'
 import { birds } from '../src/species.js'
 import { poses, profile } from '../src/habits.js'
+import { extraPoses } from '../src/motion.js'
 const dir = process.argv[2]
+mkdirSync(dir, { recursive: true })
 const atlas = new Map()
 function pack(frame) {
   const pixels = encode(frame)
@@ -19,6 +21,7 @@ const manifest = birds.map((b, i) => ({
   shape: b.shape,
   ...profile(b),
   indices: poses(i).map(pack),
+  extraFrames: extraPoses(i, profile(b).accent).map(pack),
   displayFrames: courtship(i).map(pack),
 }))
 writeFileSync(join(dir, 'birds.json'), JSON.stringify(manifest))

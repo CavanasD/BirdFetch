@@ -9,9 +9,10 @@ import { poses, profile, releaseFrames } from '../src/habits.js'
 
 const frames = (id) => poses(birds.findIndex((b) => b.id === id))
 
-test('50 unique species have complete and animated poses', () => {
-  assert.equal(new Set(birds.map((b) => b.id)).size, 50)
-  assert.equal(new Set(birds.map((b) => profile(b).title)).size, 50)
+test('65 unique species have complete and animated poses', () => {
+  assert.equal(birds.length, 65)
+  assert.equal(new Set(birds.map((b) => b.id)).size, birds.length)
+  assert.equal(new Set(birds.map((b) => profile(b).title)).size, birds.length)
   for (const [index, b] of birds.entries()) {
     const sequence = poses(index)
     assert.equal(sequence.length, 42 + wingFrames + releaseFrames)
@@ -71,9 +72,9 @@ test('night heron crouches and raises the tail while keeping its feet and red ey
   assert.ok(tail(sequence.at(-1)) < tail(frameset[0]) - 6)
 })
 
-test('all 50 entries have a name and gesture in both languages, in three size classes', () => {
+test('all entries have a name and gesture in both languages, in three size classes', () => {
   assert.deepEqual([...new Set(birds.map((b) => profile(b).size))].sort(), [12, 16, 20])
-  assert.equal(new Set(birds.map((b) => b.zh)).size, 50)
+  assert.equal(new Set(birds.map((b) => b.zh)).size, birds.length)
   for (const bird of birds) {
     assert.match(bird.zh, /\p{Script=Han}/u)
     assert.match(profile(bird).titleZh, /\p{Script=Han}/u)

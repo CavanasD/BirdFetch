@@ -4,14 +4,21 @@ struct Species: Decodable {
   let id, name, zh, shape, title, titleZh: String
   let duration, rest, flap, speed, stride: Double
   let indices, displayFrames: [Int]
+  let extraTitle, extraZh: String
+  let extraDuration, perchMin, perchMax, arc, ripple: Double
+  let beats, extraFrames: [Int]
+  let track: [Double]
+  let cycles: Int
+  func walkingOffset(_ elapsed: Double) -> Double {
+    let step = max(0, elapsed / stride)
+    let i = Int(step) % 4
+    return floor(step / 4) * track[4] + track[i] + (track[i + 1] - track[i]) * (step - floor(step))
+  }
   var dove: Bool { !displayFrames.isEmpty }
   let size, wingFrames: Int
   var nightHeron: Bool { id == "night-heron" }
   var watchful: Bool { id == "kingfisher" }
-  var perchTime: ClosedRange<Double> {
-    if watchful || shape == "heron" { return 100...180 }
-    return shape == "fork" ? 35...65 : 60...120
-  }
+  var perchTime: ClosedRange<Double> { perchMin...perchMax }
   var owl: Bool { shape == "owl" }
 }
 
@@ -63,29 +70,32 @@ final class Canvas: NSView {
     ctx.draw(image, in: bounds)
   }
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-  var last: CGPoint?
+  var grabOffset: CGPoint?
   var dragged = false
   override func mouseDown(with event: NSEvent) {
     if event.modifierFlags.contains(.control) {
       rightMouseDown(with: event)
       return
     }
-    last = NSEvent.mouseLocation
+    guard let pet else { return }
+    let mouse = NSEvent.mouseLocation
+    grabOffset = CGPoint(x: pet.point.x - mouse.x, y: pet.point.y - mouse.y)
     dragged = false
   }
   override func mouseDragged(with event: NSEvent) {
-    guard let last, let pet else { return }
-    let p = NSEvent.mouseLocation
+    drag(to: NSEvent.mouseLocation)
+  }
+  func drag(to mouse: CGPoint) {
+    guard let grabOffset, let pet else { return }
     pet.dragging = true
     dragged = true
-    pet.move(
-      CGPoint(x: pet.point.x + p.x - last.x, y: pet.point.y + p.y - last.y), frame: 0,
-      hang: upsideDown)
-    self.last = p
+    let p = CGPoint(x: mouse.x + grabOffset.x, y: mouse.y + grabOffset.y)
+    let position = pet.clearOfDock(p, below: upsideDown ? 31 * pet.scale : 0, cursor: mouse)
+    pet.move(position, frame: 0, hang: upsideDown)
   }
   override func mouseUp(with event: NSEvent) {
-    guard last != nil, let pet else { return }
-    last = nil
+    guard grabOffset != nil, let pet else { return }
+    grabOffset = nil
     pet.dragging = false
     if dragged {
       pet.travel(.nearby, immediately: pet.flock.paused)
@@ -140,6 +150,8 @@ final class Pet {
   var courting: Bool { courtStart != nil }
   var canCourt: Bool { species.dove && !dragging && !flying && release?.pose == nil }
   private var stretching = false
+  private var extra = false
+  private var actionDuration: Double { extra ? species.extraDuration : species.duration }
   var time: Double { flock.time }
   init(_ bird: Species, _ owner: Flock) {
     species = bird
@@ -162,6 +174,17 @@ final class Pet {
   func resize() {
     panel.setContentSize(NSSize(width: 48 * scale, height: 32 * scale))
     canvas.needsDisplay = true
+  }
+  // A dragged bird's feet can be offscreen even while the cursor is still on that display.
+  func clearOfDock(_ point: CGPoint, below: CGFloat, cursor: CGPoint? = nil) -> CGPoint {
+    guard let display = flock.world.displays.first(where: { $0.frame.contains(cursor ?? point) })
+    else { return point }
+    let safe = display.safe
+    var p = point
+    if safe.minY > display.frame.minY { p.y = max(p.y, safe.minY + below) }
+    if safe.minX > display.frame.minX { p.x = max(p.x, safe.minX + 24 * scale) }
+    if safe.maxX < display.frame.maxX { p.x = min(p.x, safe.maxX - 24 * scale) }
+    return p
   }
   func move(
     _ p: CGPoint, frame: Int, hang: Bool, neck: Int = 0, turn: Int = 0, displayIndex: Int? = nil
@@ -237,12 +260,13 @@ final class Pet {
     }
     startDisplay(at: time)
   }
-  func perform(stretch: Bool = false) {
+  func perform(stretch: Bool = false, secondary: Bool = false) {
     courtStart = nil
+    extra = secondary
     stretching = stretch && species.nightHeron
     walkEnd = 0
     actStart = time
-    nextAct = time + species.duration + species.rest * Double.random(in: 0.65...1.3)
+    nextAct = time + actionDuration + species.rest * Double.random(in: 0.65...1.3)
   }
   func settle() {
     flightDuration = 0
@@ -272,7 +296,7 @@ final class Pet {
     let all = ledges.filter { species.owl || !$0.inverted }
     var options: [Ledge]
     switch mode {
-    case .arrival: options = all.filter { $0.kind == .window || $0.kind == .desktop }
+    case .arrival: options = all.filter { !$0.inverted }
     case .floor:
       options = all.filter { $0.kind == .dock || $0.kind == .desktop }
       if options.contains(where: { $0.kind == .dock }) { options.removeAll { $0.kind != .dock } }
@@ -317,7 +341,7 @@ final class Pet {
         let p = CGPoint(x: x, y: shelf.y)
         let gap = reserved.map { $0.0.distance(to: p) - 25 * ($0.1 + scale) }.min() ?? 10000
         var cost: CGFloat = mode == .nearby ? point.distance(to: p) : .random(in: 0...100)
-        if mode == .arrival && shelf.kind == .desktop { cost += 200 }
+        if mode == .arrival && shelf.kind != .window { cost += 200 }
         // Leave room for a second dove even on a short ledge.
         if roomForTwo && max(x - shelf.range.lowerBound, shelf.range.upperBound - x) < 54 * scale {
           cost += 110
@@ -353,6 +377,10 @@ final class Pet {
   func tick(_ dt: Double) {
     guard !dragging else { return }
     guard let anchor = target, let shelf = anchor.resolve(in: ledges) else {
+      if clearOfDock(point, below: canvas.upsideDown ? 31 * scale : 0) != point {
+        travel(.nearby, immediately: true)
+        return
+      }
       // Resizing and switching windows can briefly obscure the same ledge.
       if lostSince == nil { lostSince = time }
       if flying || time - (lostSince ?? time) >= 0.8 {
@@ -369,7 +397,9 @@ final class Pet {
         let ease = t * t * (3 - 2 * t)
         let arc = sin(.pi * t)
         let endY = shelf.y - (shelf.inverted ? 30 * scale : 0)
-        let lift = species.watchful ? 24 : min(145, max(50, abs(x - departure.x) * 0.23))
+        let cycle = elapsed / species.flap / Double(species.beats.count)
+        let lift = min(species.arc, max(50, abs(x - departure.x) * 0.23))
+          + species.ripple * sin(2 * .pi * cycle)
         // For near-vertical trips, circle out and back rather than moving like an elevator.
         let bend = max(0, 105 - abs(x - departure.x)) * (departure.x > shelf.screen.midX ? -1 : 1)
         let flightX = departure.x + (x - departure.x) * ease + bend * arc
@@ -377,8 +407,9 @@ final class Pet {
         let y = departure.y + (endY - departure.y) * ease + lift * arc
         let pos = CGPoint(
           x: flightX, y: min(max(departure.y, shelf.screen.maxY - 31 * scale), y))
-        let wing = Int(elapsed / species.flap) % species.wingFrames
-        move(pos, frame: 6 + wing, hang: false)
+        let wing = species.beats[Int(elapsed / species.flap) % species.beats.count]
+        // The downstroke reaches one sprite row below the usual foot anchor.
+        move(clearOfDock(pos, below: scale), frame: 6 + wing, hang: false)
         return
       }
       settle()
@@ -420,9 +451,18 @@ final class Pet {
       move(CGPoint(x: x, y: shelf.y), frame: species.indices.count - 4 + pose, hang: shelf.inverted)
       return
     }
-    if time >= nextAct && time >= walkEnd { perform(stretch: species.nightHeron && !stretching) }
+    if time >= nextAct && time >= walkEnd {
+      let stretch = species.nightHeron && !stretching
+      perform(stretch: stretch, secondary: !stretch && !extra && Int.random(in: 0..<3) == 0)
+    }
     var frame = 0
-    if time - actStart < species.duration {
+    if time - actStart < actionDuration {
+      if extra {
+        let frames = species.extraFrames
+        let i = min(frames.count - 1, Int((time - actStart) / actionDuration * Double(frames.count)))
+        move(CGPoint(x: x, y: shelf.y), frame: 0, hang: shelf.inverted, displayIndex: frames[i])
+        return
+      }
       if stretching && species.nightHeron {
         move(
           CGPoint(x: x, y: shelf.y), frame: 0, hang: false,
@@ -431,14 +471,16 @@ final class Pet {
         return
       }
       frame = 6 + species.wingFrames + min(35, Int((time - actStart) / species.duration * 36))
-    } else if time >= nextWalk && !shelf.inverted && !species.watchful {
+    } else if time >= nextWalk && !shelf.inverted && species.cycles > 0 {
       walkStart = time
-      walkEnd = time + Double.random(in: 0.7...1.8)
+      walkEnd = time + species.stride * 4 * Double(Int.random(in: species.cycles...species.cycles + 1))
       nextWalk = walkEnd + Double.random(in: flock.quiet ? 12...24 : 5...10)
       facingLeft = Bool.random()
     }
     if time < walkEnd {
-      let proposed = x + (facingLeft ? -1 : 1) * dt * scale * 3 / species.stride
+      let elapsed = time - walkStart
+      let distance = species.walkingOffset(elapsed) - species.walkingOffset(elapsed - dt)
+      let proposed = x + (facingLeft ? -1 : 1) * distance * scale
       let free = flock.pets.allSatisfy {
         $0 === self
           || $0.point.distance(to: CGPoint(x: proposed, y: shelf.y)) > 22 * (scale + $0.scale)

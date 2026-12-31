@@ -1,6 +1,8 @@
 import { nightHeron } from './night-heron.js'
 import { wings } from './wings.js'
 import { birds } from './species.js'
+import { paintNew } from './additions.js'
+import { tailFeathers, foldedWing } from './plumage.js'
 
 // Coordinates are source pixels. The feet touch row 30 in every resting pose.
 export function sprite(
@@ -21,9 +23,11 @@ export function sprite(
     tuck = false,
     sing = 0,
     crest = 0,
+    sail = 0,
     raise = 0,
     jump = 0,
     gaze = 0,
+    pitch = 0,
     crouch = 0,
     stretch = 0,
     turn = 0,
@@ -133,61 +137,51 @@ export function sprite(
     for (let j = 0; j < rows; j++)
       for (let k = 0; k < 3; k++) stroke(cx + 3 * k, cy + 2 * j, cx + 3 * k + 1, cy + 2 * j + 1, c)
   }
-  const wing = flight || raise ? wings(b, { poly, stroke, dot }, y, pose, raise) : null
+  const pen = { dot, stroke, oval, poly, bars, white, black, glint }
+  const wing = flight || raise ? wings(b, pen, y, pose, raise) : null
   wing?.far()
-  if (!flight) {
+  if (!flight && id !== 'grebe') {
     for (const f of [-1, 1]) {
-      if (tuck && f === -1) continue
+      if (tuck && f === -1) {
+        if (id === 'egret') {
+          // The far ankle folds backwards as the yellow toes swing forward.
+          stroke(20, y + 3, 16, y + 8, leg)
+          stroke(16, y + 8, 20, y + 10, leg)
+          stroke(20, y + 10, 24, y + 10, 'ffcc45')
+          stroke(20, y + 10, 23, y + 12, 'ffcc45')
+        }
+        continue
+      }
       const foot = (wood ? 19 : 23) + f * (fisher ? 2 : 3)
       const reach = foot + (step === 1 ? 3 : step === 3 ? -2 : 0) * f
       const ground = 30 - hop - ((f === -1 && step === 1) || (f === 1 && step === 3) ? 2 : 0)
       stroke(foot, y + 2, reach, ground, leg)
       const feet = id === 'egret' ? 'ffcc45' : leg
-      stroke(reach - 1, ground, reach + 3, ground, feet)
+      stroke(reach - 1, ground, reach + (rail ? 5 : 3), ground, feet)
+      if (rail) {
+        stroke(reach, ground, reach - 3, ground - 1, feet)
+        if (id === 'coot') stroke(reach + 2, ground - 1, reach + 4, ground - 1, 'b2bfa4')
+      }
       if (duck || raptor || owl) stroke(reach, ground - 1, reach + 2, ground - 1, feet)
     }
   } else if (heron || shore) {
-    stroke(3, 21, 16, 19, leg)
-    stroke(1, 22, 7, 22, leg)
+    const heel = id === 'night-heron' ? 7 : 3
+    stroke(heel, 21, 16, 19, leg)
+    stroke(heel - 2, 22, heel + 4, 22, id === 'egret' ? 'ffcc45' : leg)
   }
-  if (id === 'night-heron') {
-    nightHeron(
-      b,
-      { dot, stroke, poly, oval },
-      { stretch, turn, nod, blink, lean, crouch, tailLift, flight },
-    )
+  if (paintNew(b, pen, {
+    x, y, head, flight, pose, step, blink, dip, bob, tailLift, puff, fan, nod, lean,
+    tuck, sing, crest, raise, jump, gaze, crouch, turn,
+  })) {
     wing?.near()
     return img
   }
-  const tail = flight ? y - 1 : y - tailLift + (long ? 6 : id === 'blackbird' ? -3 : duck ? -4 : 4)
-  const tipX = woodcock ? 1 : cormorant ? 1 : fisher ? 9 : wood || heron || duck || king || owl ? 7 : 1
-  const tailColor =
-    id === 'redstart' ? 'e87936' : id === 'blue-magpie' || id === 'azure-magpie' ? back : dark
-  if (fan) {
-    for (let f = -2; f <= 2; f++) {
-      const t = tail + 1 + Math.round((f * fan) / 2)
-      const u = 1 + Math.abs(f)
-      stroke(u, t, 19, y, back)
-      stroke(u, t + 1, 19, y + 1, dark)
-      stroke(u, t, u + 2, t, glint)
-    }
-  } else if (fork || id === 'kite') {
-    const depth = id === 'kite' ? 4 : id === 'swift' ? 6 : 12
-    const outer = id === 'swift' ? 3 : 6
-    poly(
-      id === 'tern' ? light : dark,
-      [0, y - outer],
-      [19, y - 2],
-      [20, y + 3],
-      [1, y + outer + 2],
-      [depth, y + 1],
-    )
-  } else {
-    poly(tailColor, [tipX, tail], [21, y - 4], [21, y + 2], [tipX + 2, tail + 4])
-    stroke(tipX, tail, 18, y - 3, light)
-    if (id === 'wagtail') stroke(3, tail + 3, 19, y + 1, white)
-    if (shape === 'dove' || long) stroke(2, tail, 4, tail + 3, glint)
+  if (id === 'night-heron') {
+    nightHeron(b, pen, { stretch, turn, nod, blink, lean, crouch, tailLift, flight })
+    wing?.near()
+    return img
   }
+  tailFeathers(b, pen, { y, flight, tailLift, fan, duck })
   const cx = fisher && !flight ? 23 : wood ? 18 : long ? 26 : 22
   const r = fisher && !flight ? 10 : wood ? (snipe ? 12 : 14) : tiny ? 10 : long ? 10 : duck ? 15 : 12
   if (woodcock && !flight) {
@@ -225,12 +219,23 @@ export function sprite(
     if (cormorant) {
       poly(belly, [x - 5, head + 2], [x + 3, head + 2], [x + 1, y + 3], [x - 9, y + 3])
       stroke(x - 5, head + 3, x - 8, y, back)
-    } else oval(x - 2, head + 6, heron ? 4 : 6, 7, neck)
-    if (id === 'grey-heron') bars(x - 2, head + 5, dark)
-    if (id === 'mallard' || id === 'pheasant') stroke(x - 7, head + 6, x + 2, head + 6, white)
+    } else oval(x - 2, Math.min(y - 1, head + 6), heron ? 4 : 6, 7, neck)
+    if (id === 'grey-heron') bars(x - 2, Math.min(y - 2, head + 5), dark)
+    if (id === 'pond-heron') stroke(14, y - 6, x - 2, head + 3, '653c45')
+    if (id === 'mallard') oval(31, y - 1, 6, 5, '894537')
+    if (id === 'mandarin') {
+      oval(31, y - 1, 6, 5, '5f3961')
+      stroke(27, y - 5, 29, y + 2, white)
+      stroke(25, y - 4, 27, y + 2, '24253a')
+    }
+    if (id === 'mallard' || id === 'pheasant') {
+      const collar = Math.min(y - 1, head + 6)
+      stroke(x - 7, collar - 1, x - 2, collar + 1, white)
+      stroke(x - 2, collar + 1, x + 4, collar, white)
+    }
     if (id === 'egret' || id === 'grey-heron') {
-      stroke(x - 8, head - 2, x - 18, head - 4, id === 'grey-heron' ? dark : glint)
-      stroke(x - 6, head - 3, x - 15, head - 6, id === 'grey-heron' ? dark : glint)
+      stroke(x - 4, head - 2, x - 18, head - 4, id === 'grey-heron' ? dark : glint)
+      stroke(x - 4, head - 3, x - 15, head - 6, id === 'grey-heron' ? dark : glint)
     }
   }
   if (snipe && !flight) oval(20, y + 1, 11, 6, belly)
@@ -239,6 +244,14 @@ export function sprite(
     bars(19, 19, dark, 4)
     oval(14, 20, 4, 7, back)
     oval(30, 20, 4, 7, back)
+    for (const side of [-1, 1]) {
+      const edge = 22 + side * 8
+      for (let j = 0; j < 3; j++) {
+        const spot = edge + (j % 2) * side
+        stroke(spot, 18 + j * 3, spot + side, 18 + j * 3, id === 'owlet' ? glint : light)
+        if (id === 'eagle-owl') stroke(spot - side, 19 + j * 3, spot + side, 20 + j * 3, dark)
+      }
+    }
   }
   const crown = ['egret', 'gull', 'tern', 'pond-heron', 'oriole', 'shrike', 'kestrel'].includes(id)
     ? dark
@@ -263,6 +276,7 @@ export function sprite(
   if (!wood) {
     const radius = shore || fork || (heron && !cormorant) || raptor ? 6 : 7
     oval(x, head, radius, radius - 1, crown)
+    stroke(x - 2, head - radius + 1, x + 2, head - radius + 1, crown)
     oval(x, head + 1, radius, radius - 2, face)
   }
   if (wood) {
@@ -302,10 +316,11 @@ export function sprite(
       stroke(x - 6, head, x + 5, head + 1, dark)
       stroke(x - 5, head + 2, x + 3, head + 3, back)
     }
-    const drop = flight ? 2 : dip ? 29 - head : (snipe ? 6 : 9) + bob
-    stroke(x + 4, head + 1, 46, head + drop, bill)
-    stroke(x + 4, head + 2, 46, head + drop + 1, '7c4935')
-    stroke(44, head + drop, 46, head + drop + 1, dark)
+    const drop = flight ? 2 : dip ? 29 - head : Math.min(29 - head, (snipe ? 6 : 9) + bob + pitch)
+    const tip = snipe ? 46 - Math.round(pitch / 2) : 46
+    stroke(x + 4, head + 1, tip, head + drop, bill)
+    stroke(x + 4, head + 2, tip, head + drop + 1, '7c4935')
+    stroke(tip - 2, head + drop, tip, head + drop + 1, dark)
   } else if (!owl || flight) {
     const len = cormorant
       ? 14
@@ -322,25 +337,37 @@ export function sprite(
                 : finch || raptor || tiny
                   ? 10
                   : 12
-    const tip = Math.min(47, x + len)
-    const dy = fisher ? 2 + gaze : shape === 'hoopoe' ? 6 : 2
+    const tip = Math.min(47, x + len - Math.round(Math.abs(pitch) * 0.4))
+    const dy = fisher ? 2 + gaze : shape === 'hoopoe' ? 6 : 2 + pitch
     if (fisher) {
       poly(bill, [x + 4, head], [tip, head + dy], [x + 5, head + 4])
       stroke(x + 5, head, tip, head + dy, '8295a7')
       stroke(x + 5, head + 3, tip, head + dy, '202738')
+    } else if (shape === 'hoopoe') {
+      stroke(x + 5, head, tip - 6, head + 2, bill)
+      stroke(x + 5, head + 1, tip - 6, head + 3, bill)
+      stroke(tip - 6, head + 2, tip, head + dy, bill)
     } else {
-      poly(bill, [x + 5, head], [tip, head + dy], [duck ? tip : x + 6, head + 4], [x + 5, head + 4])
+      poly(bill, [x + 5, head], [tip, head + dy], [duck ? tip : x + 6, head + (duck ? dy + 2 : 4)], [x + 5, head + 4])
       stroke(x + 6, head, tip, head + dy, id === 'blackbird' ? 'ffe185' : bill)
+      if (duck) stroke(x + 6, head + 3, tip, head + dy + 2, '935d46')
+      if (finch) {
+        stroke(x + 5, head - 1, tip, head + dy, bill)
+        stroke(x + 5, head + 4, tip, head + dy, dark)
+      }
     }
     if (sing) {
-      stroke(x + 7, head + 2, tip, head + dy, black)
-      stroke(x + 6, head + 3, tip - 1, head + dy + sing, bill)
+      stroke(x + 6, head + 2, tip - 1, head + dy + 1, black)
+      stroke(x + 6, head + 3, tip - 1, head + dy + sing + 1, bill)
+      stroke(x + 6, head, tip, head + dy, bill)
     }
-    if (raptor || cormorant) {
-      stroke(tip, head + dy, tip - 1, head + 5, bill)
+    if (raptor || cormorant || id === 'shrike') {
+      stroke(tip, head + dy, tip - 1, head + dy + 3, bill)
       stroke(x + 6, head + 1, x + 7, head + 2, leg)
     }
     if (id === 'spotbill' || id === 'moorhen') stroke(tip - 2, head + 2, tip, head + 2, 'ffda44')
+    if (id === 'pond-heron') stroke(tip - 2, head + dy - Math.round(dy / 6), tip, head + dy, black)
+    if (id === 'tern') dot(tip, head + dy, black)
   }
   if (id === 'grey-heron')
     poly(
@@ -353,6 +380,8 @@ export function sprite(
       [x + 2, head - 1],
     )
   if (shape === 'dove') {
+    if (id !== 'pigeon') stroke(x - 4, head - 4, x + 3, head - 5, id === 'spotted-dove' ? 'a3929b' : 'a59181')
+    if (id === 'pigeon') stroke(x + 5, head, x + 7, head, white)
     oval(x - 5, head + 5, 4, 3, id === 'pigeon' ? '338373' : dark)
     if (id === 'pigeon') stroke(x - 6, head + 7, x - 2, head + 6, '9349a5')
     if (id === 'spotted-dove')
@@ -382,12 +411,26 @@ export function sprite(
   )
     oval(x - 1, head + 2, 5, 3, white)
   switch (id) {
+    case 'blackbird':
+      // Glossy midnight feathers never quite reach a uniform black.
+      stroke(x - 3, head - 4, x + 2, head - 5, back)
+      stroke(x - 2, head + 5, x + 3, head + 5, '263049')
+      break
     case 'sparrow':
       oval(x - 2, head + 2, 2, 2, black)
       oval(x + 3, head + 5, 2, 2, black)
       break
     case 'bulbul':
       oval(x - 5, head - 2, 3, 3, white)
+      stroke(x - 4, head + 1, x - 2, head + 3, black)
+      stroke(x - 1, head - 4, x + 5, head - 3, dark)
+      break
+    case 'tit':
+      poly(dark, [x - 3, head + 5], [x + 4, head + 4], [x + 1, y + 3], [x - 4, y + 7])
+      break
+    case 'yellow-tit':
+      stroke(x - 5, head + 4, x + 3, head + 6, black)
+      stroke(x - 7, head - 1, x - 6, head + 2, white)
       break
     case 'white-eye':
       oval(x + 3, head, 3, 3, white)
@@ -395,40 +438,90 @@ export function sprite(
       break
     case 'hwamei':
       stroke(x - 7, head - 2, x + 2, head, white)
+      stroke(x - 7, head - 2, x - 4, head - 3, white)
+      for (let k = -1; k <= 1; k++) stroke(x + k * 2, head + 4, x + k * 2 - 1, head + 6, back)
       break
     case 'myna':
       poly(
         dark,
         [x, head - 4],
-        [x + 3, head - 9],
+        [x + 3, Math.max(1, head - 7 - Math.min(1, crest))],
         [x + 4, head - 5],
-        [x + 7, head - 7],
+        [x + 7, head - 6],
         [x + 5, head - 2],
       )
       break
+    case 'starling':
+      stroke(x - 6, head, x - 4, head + 4, white)
+      stroke(x - 1, head, x + 1, head + 3, back)
+      stroke(x + 2, head + 5, x, head + 7, dark)
+      break
     case 'long-tailed-tit':
       oval(x + 2, head, 5, 5, white)
+      stroke(x - 7, head - 1, x, head - 4, black)
+      stroke(x, head - 4, x + 3, head - 3, black)
+      break
+    case 'wagtail':
+      stroke(x - 1, head - 3, x + 4, head - 4, white)
+      poly(black, [x - 5, head + 5], [x + 5, head + 4], [x + 1, head + 9], [x - 5, head + 8])
+      break
+    case 'blue-magpie':
+      stroke(x - 7, head - 2, x - 2, head - 5, white)
+      stroke(x - 7, head - 1, x - 4, head - 2, white)
+      oval(x - 2, head + 5, 6, 3, dark)
+      break
+    case 'azure-magpie':
+      oval(x - 1, head + 5, 5, 2, white)
+      stroke(x - 7, head - 2, x - 5, head + 3, dark)
       break
     case 'magpie-robin':
     case 'magpie':
       oval(x - 3, head + 6, 6, 4, dark)
       break
     case 'bluetail':
-      oval(x - 2, head + 6, 4, 4, 'fa8725')
+      oval(x, head + 4, 4, 2, white)
+      oval(cx + 6, y + 3, 4, 3, 'fa8725')
       stroke(x - 3, head - 2, x + 4, head - 3, white)
       break
     case 'redstart':
       oval(x, head - 4, 6, 3, light)
+      stroke(x - 5, head - 1, x - 4, head + 3, light)
+      break
+    case 'greenfinch':
+      oval(x - 1, head - 3, 5, 3, '878885')
+      stroke(x - 3, head + 4, x + 2, head + 3, back)
+      break
+    case 'munia':
+      stroke(x + 6, head + 1, x + 9, head + 2, '9aa3b0')
+      break
+    case 'pheasant':
+      oval(x + 1, head, 5, 3, scarlet)
+      stroke(x - 5, head - 3, x - 8, head - 7, dark)
+      break
+    case 'sandpiper':
+      stroke(x - 5, head - 2, x + 5, head - 2, white)
+      stroke(x - 5, head + 1, x + 5, head, dark)
       break
     case 'oriole':
     case 'shrike':
     case 'plover':
     case 'spotbill':
+      if (id === 'spotbill') {
+        oval(x, head + 1, 6, 4, belly)
+        stroke(x - 5, head + 3, x, head + 3, dark)
+      }
+      if (id === 'plover') stroke(x - 2, head - 3, x + 5, head - 3, white)
+      if (id === 'shrike') oval(x, head + 4, 5, 2, white)
       stroke(x - 7, head, x + 6, head, black)
       stroke(x - 6, head + 1, x + 5, head + 1, black)
       break
     case 'kestrel':
+      oval(x, head + 4, 4, 2, 'fee8be')
       stroke(x + 3, head, x + 2, head + 5, black)
+      break
+    case 'kite':
+      stroke(x - 4, head, x + 3, head + 1, '422d28')
+      stroke(x - 5, head - 3, x + 1, head - 4, light)
       break
     case 'kingfisher':
       poly(
@@ -449,6 +542,11 @@ export function sprite(
     case 'woodpecker':
       oval(x - 6, head - 3, 3, 2, scarlet)
       stroke(x - 2, head + 1, x + 2, head + 6, dark)
+      oval(16, y + 5, 5, 2, scarlet)
+      break
+    case 'gull':
+      stroke(x, head - 2, x + 3, head - 3, white)
+      stroke(x + 1, head + 2, x + 3, head + 3, white)
       break
     case 'tern':
       poly(
@@ -459,10 +557,14 @@ export function sprite(
         [x + 6, head - 1],
         [x + 4, head + 1],
       )
-      dot(Math.min(47, x + 15), head + 2, black)
       break
     case 'swallow':
       oval(x + 2, head + 3, 4, 3, 'b64428')
+      stroke(x + 3, head - 3, x + 5, head - 2, 'c76240')
+      stroke(x - 4, head + 5, x + 3, head + 7, dark)
+      break
+    case 'swift':
+      oval(x + 2, head + 4, 3, 2, 'c5b8af')
       break
     case 'coot':
     case 'moorhen':
@@ -470,26 +572,41 @@ export function sprite(
       if (id === 'moorhen') stroke(12, y + 5, 20, y + 4, white)
       break
     case 'mandarin':
+      poly('723940', [x - 11, head + 4], [x - 5, head - 4], [x + 3, head - 5], [x - 3, head + 3])
       stroke(x - 9, head + 2, x + 4, head - 3, white)
+      stroke(x - 10, head + 3, x + 4, head - 2, white)
       oval(x - 1, head + 4, 4, 3, 'e68a32')
+      stroke(x - 4, head + 6, x, head + 3, 'ffca62')
       break
     case 'cormorant':
+      oval(x + 2, head + 4, 5, 3, white)
       oval(x + 3, head + 4, 3, 2, 'f5b949')
       break
     case 'hoopoe':
       for (let j = 0; j < 7; j++) {
-        const u = x - 15 + j * 2,
-          v = head - 2 - Math.round((Math.min(j, 4) * crest) / 3)
-        stroke(x, head - 2, u, v, belly)
-        stroke(u, v, u + 2, v + 1, dark)
+        // The rear feathers rotate through a smaller arc than the front ones.
+        const u = x - 16 + j * 2 + Math.round(j * crest / 5)
+        const v = head - 3 - Math.round((head - 4) * (crest / 5) * Math.min(1, (j + 1) / 5))
+        stroke(x - 2, head - 2, u, v, belly)
+        stroke(x - 1, head - 2, u + 1, v, belly)
+        if (crest > 1 || j < 2) {
+          stroke(u, v, u + 1, v, black)
+          if (crest > 2) dot(u + 1, v + 1, glint)
+        }
       }
       break
   }
   if (owl && !flight) {
     if (id === 'eagle-owl')
-      for (const f of [-1, 1]) poly(dark, [x + f * 10, 1], [x + f * 4, head - 5], [x + f * 8, head])
+      for (const f of [-1, 1]) poly(dark, [x + f * 10, head - 9], [x + f * 4, head - 5], [x + f * 8, head])
     oval(x, head, 10, 7, back)
-    for (const f of [-1, 1]) oval(x + f * 4, head, 4, 4, light)
+    for (const f of [-1, 1]) {
+      oval(x + f * 4, head, 4, 4, light)
+      const brow = id === 'owlet' ? glint : dark
+      stroke(x, head - 2, x + f * 8, head - 4, brow)
+      stroke(x + f * 3, head - 4, x + f * 8, head - 5, brow)
+      stroke(x + f * 4, head + 5, x + f * 8, head + 2, dark)
+    }
     poly(bill, [x - 1, head + 2], [x + 1, head + 2], [x, head + 6])
   }
   for (const off of owl && !flight ? [-4, 4] : [wood ? -2 : 3]) {
@@ -498,107 +615,15 @@ export function sprite(
     if (blink) stroke(ex - 1, ey + 1, ex + 1, ey + 1, id === 'blackbird' ? light : black)
     else {
       oval(ex, ey, owl || id === 'pheasant' ? 3 : 2, owl ? 3 : 2, b.eye)
+      const pupil = ex + (owl && !flight ? Math.sign(lean) : 0)
       if (wood || owl) {
-        stroke(ex - 1, ey - 1, ex + 1, ey - 1, black)
-        stroke(ex - 1, ey, ex + 1, ey, black)
-        stroke(ex - 1, ey + 1, ex + 1, ey + 1, black)
-      } else oval(ex, ey, 1, 1, black)
-      dot(ex + 1, ey - 1, glint)
+        for (let v = -1; v <= 1; v++) stroke(pupil - 1, ey + v, pupil + 1, ey + v, black)
+      } else oval(pupil, ey, 1, 1, black)
+      dot(pupil + 1, ey - 1, glint)
     }
   }
   if (!flight && !owl && !raise) {
-    const wx = cx - 3
-    // Tapered folded primaries under two overlapping rows of coverts.
-    const tip = wx - (tiny || fisher ? 10 : wood ? 11 : 13)
-    const shoulder = wx + (tiny ? 6 : 8)
-    poly(dark, [tip, y + 5], [wx - 6, y - 4], [shoulder, y - 2], [wx + 2, y + 4], [wx - 5, y + 5])
-    poly(
-      back,
-      [tip, y + 4],
-      [wx - 6, y - 5],
-      [wx + 3, y - 6],
-      [shoulder, y - 1],
-      [wx + 1, y + 3],
-      [wx - 6, y + 4],
-    )
-    stroke(tip, y + 4, wx - 2, y, light)
-    stroke(tip + 4, y + 4, wx + 1, y + 1, dark)
-    oval(wx + 1, y - 2, tiny ? 6 : 7, 4, back)
-    stroke(wx - 6, y - 4, wx - 2, y - 6, light)
-    stroke(wx - 2, y - 6, wx + 3, y - 6, light)
-    stroke(wx + 3, y - 6, shoulder - 1, y - 4, light)
-    for (let j = 0; j < 3; j++) {
-      stroke(wx - 5 + 3 * j, y + 1, wx - 4 + 3 * j, y + 1, dark)
-      stroke(wx - 4 + 3 * j, y + 1, wx - 3 + 3 * j, y, dark)
-    }
-    if (fisher) {
-      for (let j = 0; j < 4; j++) {
-        dot(wx - 4 + 3 * j, y - 2, light)
-        dot(wx - 5 + 3 * j, y, light)
-      }
-      stroke(wx - 8, y + 3, wx - 3, y + 2, '0baecb')
-    }
-    if (wood) {
-      for (let j = 0; j < 5; j++) {
-        const sx = wx - 8 + j * 3
-        stroke(sx, y - 3, sx + 4, y + 2, j % 2 ? dark : light)
-        stroke(sx, y, sx + 2, y + 2, dark)
-        dot(sx + 3, y - 2, glint)
-      }
-      if (id === 'snipe') stroke(wx - 10, y - 2, wx + 4, y - 5, glint)
-    }
-    if (
-      [
-        'kestrel',
-        'kite',
-        'turtle-dove',
-        'spotted-dove',
-        'pheasant',
-        'sandpiper',
-        'spotbill',
-        'sparrow',
-      ].includes(id)
-    )
-      bars(wx - 4, y - 4, dark, 2)
-    if (id === 'munia') bars(wx + 5, y + 1, back)
-    if (
-      [
-        'magpie-robin',
-        'magpie',
-        'redstart',
-        'myna',
-        'woodpecker',
-        'tit',
-        'yellow-tit',
-        'starling',
-        'shrike',
-      ].includes(id)
-    )
-      stroke(wx - 5, y - 3, wx + 4, y, white)
-    if (['pigeon', 'hoopoe', 'woodpecker'].includes(id))
-      for (let j = 0; j < 2; j++) {
-        stroke(wx - 9 + j * 5, y - 3, wx - 4 + j * 5, y + 3, id === 'pigeon' ? dark : glint)
-        stroke(wx - 8 + j * 5, y - 3, wx - 3 + j * 5, y + 3, id === 'pigeon' ? dark : glint)
-      }
-    if (id === 'greenfinch' || id === 'oriole') stroke(wx - 8, y + 1, wx + 3, y - 3, 'ffdf26')
-    if (id === 'spotted-dove') {
-      oval(x - 5, head + 5, 3, 3, dark)
-      for (const [a, c] of [
-        [-7, 4],
-        [-4, 4],
-        [-6, 6],
-        [-3, 6],
-        [-5, 3],
-      ])
-        dot(x + a, head + c, glint)
-    }
-    if (id === 'mandarin') poly('ee892c', [7, 8], [18, 14], [15, 21], [11, 18])
-    if (id === 'mallard' || id === 'spotbill') stroke(12, y + 1, 21, y + 1, '434fa5')
-    if (id === 'plover') {
-      stroke(26, y + 5, 32, y, black)
-      stroke(27, y + 5, 33, y, black)
-    }
-    if (id === 'swift') poly(back, [2, y + 7], [18, y - 4], [24, y - 4], [19, y + 2])
+    foldedWing(b, pen, { cx, y, x, head, tiny, sail })
   } else {
     wing?.near()
   }
