@@ -1,5 +1,10 @@
 name: Desktop
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -24,6 +29,9 @@ jobs:
           sudo apt-get install -y xvfb xauth libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxcb-randr0 libxcb-render-util0
       - if: runner.os != 'macOS'
         run: python -m pip install -r requirements.txt
+      - name: Validate version and changelog
+        if: runner.os == 'Linux'
+        run: python scripts/release-notes.py > release-notes.md
       - run: npm test
       - if: runner.os == 'Linux'
         env:
@@ -36,10 +44,13 @@ jobs:
       - if: runner.os != 'macOS'
         run: npm run build
       - run: npm run guide
+      - run: mkdir dist/release
       - if: runner.os == 'Linux'
         run: |
           QT_QPA_PLATFORM=xcb xvfb-run -a dist/BirdFetch/BirdFetch --self-test
-          tar -C dist -czf dist/BirdFetch-Linux.tar.gz BirdFetch field-guide.html
+          tar -C dist -czf dist/release/BirdFetch-Linux.tar.gz BirdFetch field-guide.html
+          npm run package:source
+          mv dist/BirdFetch-Windows-Linux-source.zip dist/field-guide.html release-notes.md dist/release/
       - if: runner.os == 'Windows'
         timeout-minutes: 3
         env:
@@ -47,11 +58,39 @@ jobs:
         run: |
           $p = Start-Process -FilePath dist/BirdFetch/BirdFetch.exe -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
-          Compress-Archive -Path dist/BirdFetch,dist/field-guide.html -DestinationPath dist/BirdFetch-Windows.zip
+          Compress-Archive -Path dist/BirdFetch,dist/field-guide.html -DestinationPath dist/release/BirdFetch-Windows.zip
       - if: runner.os == 'macOS'
-        run: cd dist && zip -qr BirdFetch-macOS.zip BirdFetch.app field-guide.html
+        run: cd dist && zip -qr release/BirdFetch-macOS.zip BirdFetch.app field-guide.html
       - uses: actions/upload-artifact@v4
         with:
           name: BirdFetch-${{ runner.os }}
-          path: dist/BirdFetch-*.*
+          path: dist/release/
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: BirdFetch-*
+          merge-multiple: true
+      - name: Check downloads and publish the tagged build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          files=(BirdFetch-macOS.zip BirdFetch-Windows.zip BirdFetch-Linux.tar.gz
+                 BirdFetch-Windows-Linux-source.zip field-guide.html)
+          for file in "${files[@]}" release-notes.md; do
+            test -s "$file" || { echo "::error::Missing or empty $file"; exit 1; }
+          done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "BirdFetch $GITHUB_REF_NAME" --notes-file release-notes.md \
+            "${files[@]}" SHA256SUMS.txt
